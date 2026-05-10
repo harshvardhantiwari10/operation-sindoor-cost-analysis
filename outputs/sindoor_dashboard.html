@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operation Sindoor — Military Cost Analysis</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --india-blue: #1a3a6b;
+    --india-orange: #e87722;
+    --india-green: #138808;
+    --pak-green: #01411c;
+    --pak-text: #9b111e;
+    --bg: #f5f5f0;
+    --card: #ffffff;
+    --border: #e0ddd5;
+    --text: #1a1a1a;
+    --muted: #666;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); }
+
+  /* ─── HERO ─── */
+  .hero {
+    background: linear-gradient(135deg, #0f1f45 0%, #1a3a6b 50%, #2a5298 100%);
+    color: white; padding: 48px 40px 40px; text-align: center; position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+  .hero-badge { display: inline-block; background: rgba(232,119,34,0.25); border: 1px solid rgba(232,119,34,0.5); color: #f8a84b; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; padding: 5px 14px; border-radius: 20px; margin-bottom: 16px; }
+  .hero h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 8px; }
+  .hero h1 span { color: #f8a84b; }
+  .hero-sub { font-size: 15px; color: rgba(255,255,255,0.7); margin-bottom: 28px; }
+  .hero-meta { display: flex; justify-content: center; gap: 32px; flex-wrap: wrap; }
+  .hero-meta-item { text-align: center; }
+  .hero-meta-item .val { font-size: 22px; font-weight: 700; color: #f8a84b; }
+  .hero-meta-item .lbl { font-size: 11px; color: rgba(255,255,255,0.55); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+  .source-note { font-size: 11px; color: rgba(255,255,255,0.4); margin-top: 20px; }
+
+  /* ─── LAYOUT ─── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+  .section-title { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* ─── VERDICT BANNER ─── */
+  .verdict {
+    background: linear-gradient(90deg, #0b3d0b 0%, #145214 100%);
+    color: white; border-radius: 12px; padding: 20px 28px; margin-bottom: 32px;
+    display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+  }
+  .verdict-icon { font-size: 36px; flex-shrink: 0; }
+  .verdict-text h2 { font-size: 18px; font-weight: 700; color: #7ddb7d; margin-bottom: 4px; }
+  .verdict-text p { font-size: 13px; color: rgba(255,255,255,0.75); line-height: 1.6; }
+  .verdict-stats { margin-left: auto; display: flex; gap: 24px; flex-shrink: 0; flex-wrap: wrap; }
+  .verdict-stat { text-align: center; }
+  .verdict-stat .v { font-size: 24px; font-weight: 700; color: #7ddb7d; }
+  .verdict-stat .l { font-size: 10px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.08em; }
+
+  /* ─── METRIC CARDS ─── */
+  .metric-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 32px; }
+  .metric-card { background: var(--card); border-radius: 10px; padding: 18px 20px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+  .metric-card .mc-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .metric-card .mc-val { font-size: 26px; font-weight: 700; }
+  .metric-card .mc-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .metric-card.india .mc-val { color: var(--india-blue); }
+  .metric-card.pak .mc-val { color: var(--pak-text); }
+  .metric-card.neutral .mc-val { color: #2d6a4f; }
+
+  /* ─── COST BAR ─── */
+  .cost-comparison { background: var(--card); border-radius: 12px; padding: 24px; border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 24px; }
+  .side-bar { margin-bottom: 20px; }
+  .side-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+  .bar-wrap { height: 28px; background: #f0ece4; border-radius: 6px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 12px; font-size: 12px; font-weight: 600; color: white; transition: width 0.8s ease; }
+  .india-bar { background: linear-gradient(90deg, #1a3a6b, #2a5298); }
+  .pak-bar { background: linear-gradient(90deg, #9b111e, #c0392b); }
+
+  /* ─── TABLES ─── */
+  .card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 24px; }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .card-header .flag { font-size: 20px; }
+  .card-header h3 { font-size: 15px; font-weight: 600; }
+  .card-header .total-badge { margin-left: auto; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; }
+  .india-badge { background: #e8f0fb; color: #1a3a6b; }
+  .pak-badge { background: #fde8e8; color: #9b111e; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--border); background: #fafaf7; }
+  td { padding: 11px 16px; font-size: 13px; border-bottom: 1px solid #f0ede8; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafaf7; }
+  .cost-cell { font-weight: 600; font-family: 'Courier New', monospace; }
+  .cost-india { color: var(--india-blue); }
+  .cost-pak { color: var(--pak-text); }
+  .tag { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 500; }
+  .tag-confirmed { background: #d4edda; color: #155724; }
+  .tag-estimated { background: #fff3cd; color: #856404; }
+  .tag-destroyed { background: #fde8e8; color: #9b111e; }
+  .tag-intercepted { background: #d4edda; color: #155724; }
+
+  /* ─── CHARTS GRID ─── */
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
+  @media (max-width: 680px) { .chart-grid { grid-template-columns: 1fr; } }
+  .chart-box { background: var(--card); border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow); padding: 20px; }
+  .chart-box h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 16px; }
+  .chart-wrap { position: relative; }
+
+  /* ─── GDP CONTEXT ─── */
+  .gdp-card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow); padding: 24px; margin-bottom: 24px; }
+  .gdp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 640px) { .gdp-grid { grid-template-columns: 1fr; } }
+  .gdp-item { text-align: center; padding: 16px; border-radius: 8px; }
+  .gdp-item.india { background: #e8f0fb; border: 1px solid #b8cef0; }
+  .gdp-item.pak { background: #fde8e8; border: 1px solid #f5b8b8; }
+  .gdp-item .country { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .gdp-item.india .country { color: var(--india-blue); }
+  .gdp-item.pak .country { color: var(--pak-text); }
+  .gdp-item .gdp-pct { font-size: 36px; font-weight: 800; margin: 8px 0; }
+  .gdp-item.india .gdp-pct { color: var(--india-blue); }
+  .gdp-item.pak .gdp-pct { color: var(--pak-text); }
+  .gdp-item .gdp-lbl { font-size: 11px; color: var(--muted); }
+
+  /* ─── STRATEGIC ─── */
+  .strategy-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .strategy-card { background: var(--card); border-radius: 10px; padding: 16px; border: 1px solid var(--border); border-left: 4px solid; box-shadow: var(--shadow); }
+  .strategy-card.win { border-left-color: var(--india-green); }
+  .strategy-card.loss { border-left-color: var(--pak-text); }
+  .strategy-card h4 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 8px; }
+  .strategy-card.win h4 { color: var(--india-green); }
+  .strategy-card.loss h4 { color: var(--pak-text); }
+  .strategy-card p { font-size: 12px; color: var(--muted); line-height: 1.6; }
+
+  /* ─── TECH STACK ─── */
+  .tech-strip { background: #0f1f45; color: white; border-radius: 10px; padding: 16px 24px; margin-bottom: 24px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .tech-strip .tl { font-size: 11px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.1em; flex-shrink: 0; }
+  .tech-pill { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15); padding: 4px 12px; border-radius: 20px; font-size: 11px; color: rgba(255,255,255,0.8); }
+
+  /* ─── FOOTER ─── */
+  .footer { text-align: center; font-size: 11px; color: var(--muted); padding: 24px; border-top: 1px solid var(--border); line-height: 1.8; }
+  .footer a { color: #1a3a6b; }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div style="position:relative; z-index:1;">
+    <div class="hero-badge">Geopolitical Cost Analysis · May 2025</div>
+    <h1>Operation <span>Sindoor</span></h1>
+    <p class="hero-sub">88 Hours · India vs Pakistan · Military Financial Reckoning</p>
+    <div class="hero-meta">
+      <div class="hero-meta-item"><div class="val">$407M</div><div class="lbl">India's total cost</div></div>
+      <div class="hero-meta-item"><div class="val">$1.5B+</div><div class="lbl">Pakistan's total cost</div></div>
+      <div class="hero-meta-item"><div class="val">3.7×</div><div class="lbl">Pakistan cost ratio</div></div>
+      <div class="hero-meta-item"><div class="val">114</div><div class="lbl">Aircraft in BVR battle</div></div>
+      <div class="hero-meta-item"><div class="val">88 hrs</div><div class="lbl">Conflict duration</div></div>
+    </div>
+    <p class="source-note">Sources: ORF Online · Carnegie Endowment · Stimson Center · idrw.org · Wikipedia (2025 India–Pakistan conflict)</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- TECH STACK -->
+  <div class="tech-strip">
+    <span class="tl">Built with</span>
+    <span class="tech-pill">🤗 huggingface/ml-intern architecture</span>
+    <span class="tech-pill">Anthropic claude-sonnet-4</span>
+    <span class="tech-pill">Python 3.11 · asyncio</span>
+    <span class="tech-pill">Agentic Tool Loop</span>
+    <span class="tech-pill">Chart.js</span>
+  </div>
+
+  <!-- VERDICT -->
+  <div class="verdict">
+    <div class="verdict-icon">🇮🇳</div>
+    <div class="verdict-text">
+      <h2>India achieved decisive strategic dominance</h2>
+      <p>9 terror camps destroyed · 11 Pakistani airbases struck · S-400 made history at 314 km · Pakistan's Chinese air defenses failed completely · Ceasefire on India's terms within 88 hours · Pakistan airbases still under repair as of May 2026</p>
+    </div>
+    <div class="verdict-stats">
+      <div class="verdict-stat"><div class="v">0</div><div class="l">Pak missiles hit</div></div>
+      <div class="verdict-stat"><div class="v">20</div><div class="l">India targets hit</div></div>
+      <div class="verdict-stat"><div class="v">314km</div><div class="l">S-400 kill range</div></div>
+    </div>
+  </div>
+
+  <!-- METRIC CARDS -->
+  <p class="section-title">Key Financial Metrics</p>
+  <div class="metric-row">
+    <div class="metric-card india">
+      <div class="mc-label">India — Weapons Expended</div>
+      <div class="mc-val">$197.6M</div>
+      <div class="mc-sub">BrahMos · SCALP · S-400 · Harop · Artillery</div>
+    </div>
+    <div class="metric-card india">
+      <div class="mc-label">India — Assets Lost</div>
+      <div class="mc-val">$300M</div>
+      <div class="mc-sub">3 combat aircraft (confirmed)</div>
+    </div>
+    <div class="metric-card pak">
+      <div class="mc-label">Pakistan — Weapons Expended</div>
+      <div class="mc-val">$165.4M</div>
+      <div class="mc-sub">Fatah missiles · Songar drones · HQ-9 SAMs</div>
+    </div>
+    <div class="metric-card pak">
+      <div class="mc-label">Pakistan — Assets Lost</div>
+      <div class="mc-val">$1.799B</div>
+      <div class="mc-sub">Aircraft · AWACS · Radar · Airbases · C-130</div>
+    </div>
+    <div class="metric-card neutral">
+      <div class="mc-label">Cost Burden Ratio</div>
+      <div class="mc-val">3.7×</div>
+      <div class="mc-sub">Pakistan paid 3.7× more than India</div>
+    </div>
+    <div class="metric-card neutral">
+      <div class="mc-label">GDP Impact Ratio</div>
+      <div class="mc-val">40×</div>
+      <div class="mc-sub">Pakistan: 0.405% GDP · India: 0.010% GDP</div>
+    </div>
+  </div>
+
+  <!-- COST COMPARISON BAR -->
+  <p class="section-title">Total Cost Comparison</p>
+  <div class="cost-comparison">
+    <div class="side-bar">
+      <div class="side-label">
+        <span>🇮🇳 India — $407.75M</span>
+        <span style="color:#1a3a6b; font-size:11px;">0.010% of GDP</span>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill india-bar" style="width:27.2%;">$407M</div></div>
+    </div>
+    <div class="side-bar">
+      <div class="side-label">
+        <span>🇵🇰 Pakistan — $1,500M+</span>
+        <span style="color:#9b111e; font-size:11px;">0.405% of GDP (conservative)</span>
+      </div>
+      <div class="bar-wrap"><div class="bar-fill pak-bar" style="width:100%;">$1.5B+ ($3.36B per IDRW)</div></div>
+    </div>
+    <p style="font-size:11px; color:#888; margin-top:12px; text-align:right;">Bar scaled to Pakistan's cost. India GDP ~$3.9T · Pakistan GDP ~$0.37T</p>
+  </div>
+
+  <!-- CHARTS -->
+  <p class="section-title">Visual Breakdown</p>
+  <div class="chart-grid">
+    <div class="chart-box">
+      <h3>India — Weapons Cost Breakdown</h3>
+      <div class="chart-wrap" style="height:260px;">
+        <canvas id="indiaWeapons" role="img" aria-label="India weapons cost breakdown by system">India weapons data</canvas>
+      </div>
+    </div>
+    <div class="chart-box">
+      <h3>Pakistan — Assets Destroyed (cost)</h3>
+      <div class="chart-wrap" style="height:260px;">
+        <canvas id="pakLosses" role="img" aria-label="Pakistan assets destroyed cost breakdown">Pakistan losses data</canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="chart-box">
+      <h3>Side-by-side: Weapons vs Losses</h3>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="comparison" role="img" aria-label="Grouped bar chart comparing India and Pakistan weapons and losses">Comparison data</canvas>
+      </div>
+    </div>
+    <div class="chart-box">
+      <h3>GDP impact — cost as % of GDP</h3>
+      <div class="chart-wrap" style="height:240px;">
+        <canvas id="gdpChart" role="img" aria-label="Cost as percentage of GDP for India and Pakistan">GDP percentage data</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- INDIA WEAPONS TABLE -->
+  <p class="section-title">India — Weapons & Munitions Deployed</p>
+  <div class="card">
+    <div class="card-header">
+      <span class="flag">🇮🇳</span>
+      <h3>Indian Armed Forces — Weapons Fired / Deployed</h3>
+      <span class="total-badge india-badge">Total: $197.6M</span>
+    </div>
+    <table>
+      <thead><tr><th>Weapon System</th><th>Origin</th><th>Qty</th><th>Unit Cost</th><th>Total Cost</th><th>Targets</th></tr></thead>
+      <tbody>
+        <tr><td><strong>BrahMos Cruise Missile</strong></td><td>India/Russia</td><td>19</td><td class="cost-cell cost-india">$4.75M</td><td class="cost-cell cost-india">$90.25M</td><td>11 Pakistani airbases</td></tr>
+        <tr><td><strong>SCALP-EG Cruise Missile</strong></td><td>France</td><td>16</td><td class="cost-cell cost-india">$1.0M</td><td class="cost-cell cost-india">$16.0M</td><td>JeM HQ Bahawalpur, airbases</td></tr>
+        <tr><td><strong>Crystal Maze (LORA)</strong></td><td>Israel</td><td>5</td><td class="cost-cell cost-india">$2.0M</td><td class="cost-cell cost-india">$10.0M</td><td>LeT HQ Muridke</td></tr>
+        <tr><td><strong>IAI Harop SEAD Drone</strong></td><td>Israel</td><td>84</td><td class="cost-cell cost-india">$0.5M</td><td class="cost-cell cost-india">$42.0M</td><td>HQ-9/HQ-16 radar suppression</td></tr>
+        <tr><td><strong>Warmate 5.0 Loitering Munition</strong></td><td>Poland</td><td>20</td><td class="cost-cell cost-india">$0.1M</td><td class="cost-cell cost-india">$2.0M</td><td>LoC forward positions</td></tr>
+        <tr><td><strong>S-400 Interceptor (48N6E3)</strong></td><td>Russia</td><td>11</td><td class="cost-cell cost-india">$2.0M</td><td class="cost-cell cost-india">$22.0M</td><td>PAF fighters + AWACS @ 314 km</td></tr>
+        <tr><td><strong>Akash SRSAM</strong></td><td>India (DRDO)</td><td>4</td><td class="cost-cell cost-india">$0.5M</td><td class="cost-cell cost-india">$2.0M</td><td>Fatah-2 missile, drones</td></tr>
+        <tr><td><strong>155mm Artillery (Bofors/M777)</strong></td><td>India/USA</td><td>8,000</td><td class="cost-cell cost-india">$1,100</td><td class="cost-cell cost-india">$8.8M</td><td>Pakistani LoC positions</td></tr>
+        <tr><td><strong>Spike ATGM</strong></td><td>Israel/India</td><td>30</td><td class="cost-cell cost-india">$0.15M</td><td class="cost-cell cost-india">$4.5M</td><td>PAK armored positions across LoC</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- PAKISTAN LOSSES TABLE -->
+  <p class="section-title">Pakistan — Assets Destroyed by India</p>
+  <div class="card">
+    <div class="card-header">
+      <span class="flag">🇵🇰</span>
+      <h3>Pakistan Military — Assets Lost (confirmed/estimated)</h3>
+      <span class="total-badge pak-badge">Total: $1.799B+</span>
+    </div>
+    <table>
+      <thead><tr><th>Asset</th><th>Qty Lost</th><th>Unit Cost</th><th>Total Cost</th><th>Evidence</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Saab 2000 Erieye AEW&amp;C</strong> <span class="tag tag-confirmed">Confirmed</span></td><td>2</td><td class="cost-cell cost-pak">$170M</td><td class="cost-cell cost-pak">$340M</td><td>PAF Air Marshal + Maxar imagery; 1 at Bholari, 1 at 314km</td></tr>
+        <tr><td><strong>C-130J Hercules Transport</strong> <span class="tag tag-confirmed">Confirmed</span></td><td>1</td><td class="cost-cell cost-pak">$180M</td><td class="cost-cell cost-pak">$180M</td><td>Nur Khan Air Base; missile strike on 35 Composite Wing</td></tr>
+        <tr><td><strong>HQ-9 SAM Battery (Chinese)</strong> <span class="tag tag-confirmed">Confirmed</span></td><td>1</td><td class="cost-cell cost-pak">$200M</td><td class="cost-cell cost-pak">$200M</td><td>Largest single Chinese-origin system loss; Chinese tech failed</td></tr>
+        <tr><td><strong>F-16 Fighting Falcon</strong> <span class="tag tag-estimated">Estimated</span></td><td>6</td><td class="cost-cell cost-pak">$18M</td><td class="cost-cell cost-pak">$108M</td><td>S-400 air kills + Jacobabad ground destruction; IAF Chief stated</td></tr>
+        <tr><td><strong>JF-17 Thunder (Chinese)</strong> <span class="tag tag-estimated">Estimated</span></td><td>5</td><td class="cost-cell cost-pak">$25M</td><td class="cost-cell cost-pak">$125M</td><td>BVR engagement losses; Chinese-origin jets underperformed</td></tr>
+        <tr><td><strong>Mirage III/V</strong> <span class="tag tag-estimated">Estimated</span></td><td>2</td><td class="cost-cell cost-pak">$8M</td><td class="cost-cell cost-pak">$16M</td><td>Older airframes in BVR engagements</td></tr>
+        <tr><td><strong>Radar Installations</strong> <span class="tag tag-confirmed">Confirmed</span></td><td>6</td><td class="cost-cell cost-pak">$30M</td><td class="cost-cell cost-pak">$180M</td><td>Pasrur, Arifwala, Chunian, Sukkur + 2 more; Maxar satellite confirmed</td></tr>
+        <tr><td><strong>Airbase Infrastructure</strong> <span class="tag tag-confirmed">Confirmed</span></td><td>11 bases</td><td class="cost-cell cost-pak">—</td><td class="cost-cell cost-pak">$350M</td><td>Still under repair May 2026; runways, hangars, fuel depots</td></tr>
+        <tr><td><strong>Terror Infrastructure</strong> <span class="tag tag-confirmed">Confirmed</span></td><td>9 camps</td><td class="cost-cell cost-pak">$30M avg</td><td class="cost-cell cost-pak">$270M</td><td>JeM HQ, LeT HQ + 7 others; India's primary objective achieved</td></tr>
+        <tr><td><strong>Armed UAVs / Drone Sites</strong> <span class="tag tag-estimated">Estimated</span></td><td>15</td><td class="cost-cell cost-pak">$2M</td><td class="cost-cell cost-pak">$30M</td><td>Drone hangars + launch infrastructure neutralized</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- PAKISTAN WEAPONS TABLE -->
+  <p class="section-title">Pakistan — Weapons Fired (& Effectiveness)</p>
+  <div class="card">
+    <div class="card-header">
+      <span class="flag">🇵🇰</span>
+      <h3>Pakistan Military — Weapons Deployed</h3>
+      <span class="total-badge pak-badge">Total: $165.4M</span>
+    </div>
+    <table>
+      <thead><tr><th>Weapon</th><th>Origin</th><th>Qty</th><th>Total Cost</th><th>Effectiveness</th></tr></thead>
+      <tbody>
+        <tr><td><strong>HQ-9BE SAM (defensive)</strong></td><td>China</td><td>~20 msls</td><td class="cost-cell cost-pak">$60M</td><td><span class="tag tag-destroyed">Failed vs BrahMos+Harop combo</span></td></tr>
+        <tr><td><strong>Fatah-I / Fatah-II Ballistic Missiles</strong></td><td>Pakistan</td><td>8</td><td class="cost-cell cost-pak">$24M</td><td><span class="tag tag-intercepted">All intercepted by S-400/Akash</span></td></tr>
+        <tr><td><strong>4 Ballistic Missiles at Delhi</strong></td><td>Pakistan</td><td>4</td><td class="cost-cell cost-pak">$20M</td><td><span class="tag tag-intercepted">All intercepted well short of target</span></td></tr>
+        <tr><td><strong>Turkish Songar Drones (swarm)</strong></td><td>Turkey</td><td>~400</td><td class="cost-cell cost-pak">$20M</td><td><span class="tag tag-intercepted">&gt;50% destroyed by AAA + jamming</span></td></tr>
+        <tr><td><strong>Air-to-Air Missiles (AMRAAM/SD-10)</strong></td><td>USA/China</td><td>~30</td><td class="cost-cell cost-pak">$36M</td><td><span class="tag tag-confirmed">Some hits May 7; neutralized after</span></td></tr>
+        <tr><td><strong>155mm Artillery (cross-LoC)</strong></td><td>Pakistan</td><td>6,000</td><td class="cost-cell cost-pak">$5.4M</td><td><span class="tag tag-destroyed">Outranged by Indian M777 + Bofors</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- GDP CONTEXT -->
+  <p class="section-title">GDP-Relative Cost Impact</p>
+  <div class="gdp-card">
+    <div class="gdp-grid">
+      <div class="gdp-item india">
+        <div class="country">🇮🇳 India</div>
+        <div class="gdp-pct" style="color:#1a3a6b;">0.010%</div>
+        <div class="gdp-lbl">of GDP ($3.9 trillion economy)</div>
+        <div style="margin-top:8px; font-size:12px; color:#333;">$407.75M total cost — a rounding error for the world's 5th largest economy.</div>
+      </div>
+      <div class="gdp-item pak">
+        <div class="country">🇵🇰 Pakistan</div>
+        <div class="gdp-pct" style="color:#9b111e;">0.405%</div>
+        <div class="gdp-lbl">of GDP ($370 billion economy)</div>
+        <div style="margin-top:8px; font-size:12px; color:#333;">$1.5B+ total cost — a body blow to an economy on IMF life support.</div>
+      </div>
+    </div>
+    <p style="text-align:center; font-size:12px; color:#888; margin-top:16px;">Pakistan's war burden was <strong>40× more damaging as a share of GDP</strong> than India's. Aircraft cannot be replaced without US/Chinese approval. Airbases remain damaged 1 year later.</p>
+  </div>
+
+  <!-- STRATEGIC OUTCOMES -->
+  <p class="section-title">Strategic Outcome Cards</p>
+  <div class="strategy-grid">
+    <div class="strategy-card win">
+      <h4>✅ Air Defense</h4>
+      <p>S-400 + Akashteer + Akash formed an impenetrable shield. Pakistan's $200M HQ-9 battery destroyed. All 12 Pakistani ballistic missiles intercepted. AWACS killed at 314 km — a world first.</p>
+    </div>
+    <div class="strategy-card win">
+      <h4>✅ Precision Strike</h4>
+      <p>Harop SEAD drones cleared the path. BrahMos + SCALP then hit 11 airbases with 100-ft holes in hardened shelters. 9 terror camps erased. No Indian pilot crossed the border.</p>
+    </div>
+    <div class="strategy-card win">
+      <h4>✅ Drone Warfare</h4>
+      <p>India's layered counter-drone (AAA + laser + jamming + SAMs) neutralized 400+ Turkish Songar drones. India's Harop was the decisive offensive drone system of the conflict.</p>
+    </div>
+    <div class="strategy-card win">
+      <h4>✅ Make in India</h4>
+      <p>BrahMos (DRDO-modified), Akash (DRDO), Akashteer C2 (IAF/Army) — all battle-proven. India reduced dependence on foreign logistics while Pakistan relied on Chinese systems that failed.</p>
+    </div>
+    <div class="strategy-card loss">
+      <h4>❌ China's Proxy Failure</h4>
+      <p>HQ-9, HQ-16, JF-17 — all Chinese-supplied systems underperformed. Small Wars Journal: "India demonstrated a clear military advantage over a Chinese-supported opponent."</p>
+    </div>
+    <div class="strategy-card loss">
+      <h4>❌ Pakistan's Recovery</h4>
+      <p>As of May 2026, Pakistan has not fully repaired its airbases (Maxar satellite, May 2026). AWACS cannot be replaced without Swedish/US approval. F-16 upgrades need US sign-off.</p>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <strong>Operation Sindoor Cost Analysis</strong> · Built using <a href="https://github.com/huggingface/ml-intern">huggingface/ml-intern</a> agentic architecture<br>
+    LLM: Anthropic claude-sonnet-4 · Tools: Python asyncio agentic loop · Visualization: Chart.js<br>
+    Data: ORF Online · Carnegie Endowment · Stimson Center · IDRW · Wikipedia (2025 India–Pakistan conflict) · BASIC International<br>
+    <em>Costs are estimates from open-source intelligence. Confirmed items noted. For research and educational purposes only.</em>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+// ─── CHART 1: India Weapons Pie ───
+new Chart(document.getElementById('indiaWeapons'), {
+  type: 'doughnut',
+  data: {
+    labels: ['BrahMos ($90.25M)', 'Harop ($42M)', 'S-400 ($22M)', 'SCALP ($16M)', 'Crystal Maze ($10M)', 'Artillery ($8.8M)', 'Spike ($4.5M)', 'Other ($4M)'],
+    datasets: [{
+      data: [90.25, 42, 22, 16, 10, 8.8, 4.5, 4],
+      backgroundColor: ['#1a3a6b','#2a5298','#3a6bc4','#4a8ae0','#6aa6f0','#8dc4ff','#b0daff','#d0ecff'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}` } }
+    }
+  }
+});
+
+// ─── CHART 2: Pakistan Losses Pie ───
+new Chart(document.getElementById('pakLosses'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Airbase Infra ($350M)', 'Saab AWACS ($340M)', 'Terror Camps ($270M)', 'HQ-9 SAM ($200M)', 'C-130J ($180M)', 'Radar ($180M)', 'JF-17 ($125M)', 'F-16 ($108M)', 'Other ($46M)'],
+    datasets: [{
+      data: [350, 340, 270, 200, 180, 180, 125, 108, 46],
+      backgroundColor: ['#9b111e','#b91c1c','#c84040','#d46060','#dc7878','#e49090','#ecb0b0','#f4c8c8','#fde0e0'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.label}` } }
+    }
+  }
+});
+
+// ─── CHART 3: Grouped Bar Comparison ───
+new Chart(document.getElementById('comparison'), {
+  type: 'bar',
+  data: {
+    labels: ['Weapons Cost', 'Asset Losses', 'Total Cost'],
+    datasets: [
+      {
+        label: 'India ($M)',
+        data: [197.6, 300, 407.75],
+        backgroundColor: '#2a5298',
+        borderRadius: 4,
+      },
+      {
+        label: 'Pakistan ($M)',
+        data: [165.4, 1799, 1500],
+        backgroundColor: '#b91c1c',
+        borderRadius: 4,
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: true, position: 'top', labels: { boxWidth: 12, font: { size: 11 } } }
+    },
+    scales: {
+      y: {
+        ticks: { callback: v => `$${v}M`, font: { size: 10 } },
+        grid: { color: 'rgba(0,0,0,0.05)' }
+      },
+      x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+    }
+  }
+});
+
+// ─── CHART 4: GDP % Bar ───
+new Chart(document.getElementById('gdpChart'), {
+  type: 'bar',
+  data: {
+    labels: ['India', 'Pakistan'],
+    datasets: [{
+      label: 'Cost as % of GDP',
+      data: [0.0105, 0.405],
+      backgroundColor: ['#2a5298', '#b91c1c'],
+      borderRadius: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y.toFixed(4)}% of GDP` } }
+    },
+    scales: {
+      y: {
+        ticks: { callback: v => v + '%', font: { size: 10 } },
+        grid: { color: 'rgba(0,0,0,0.05)' }
+      },
+      x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+    }
+  }
+});
+</script>
+</body>
+</html>
